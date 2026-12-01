@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { loadCms } from "@/lib/cms-runtime";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { CategoryTiles } from "@/components/collections/CategoryTiles";
 import { EnquiryButton } from "@/components/enquiry/EnquiryButton";
@@ -12,7 +13,8 @@ export const metadata: Metadata = pageMetadata({
   path: "/collections",
 });
 
-export default function ProductsPage() {
+export default async function ProductsPage() {
+  await loadCms();
   return (
     <>
       <section aria-labelledby="products-title" className="pt-[calc(var(--header-h)+1rem)]">

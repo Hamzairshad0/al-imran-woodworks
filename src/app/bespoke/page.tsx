@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { loadCms } from "@/lib/cms-runtime";
 import { ArrowRight } from "lucide-react";
 import { Plate } from "@/components/ui/Plate";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
@@ -45,7 +46,8 @@ const CREATE_LAYOUT = [
   { cls: "md:col-span-4 md:-mt-8", aspect: "aspect-[3/4]" },
 ];
 
-export default function BespokePage() {
+export default async function BespokePage() {
+  await loadCms();
   const categories = getCategories();
 
   return (

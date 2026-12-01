@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { loadCms } from "@/lib/cms-runtime";
 import { ArrowRight } from "lucide-react";
 import { Plate } from "@/components/ui/Plate";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
@@ -13,7 +14,8 @@ export const metadata = pageMetadata({
   path: "/journal",
 });
 
-export default function JournalPage() {
+export default async function JournalPage() {
+  await loadCms();
   const [lead, ...rest] = getArticles();
 
   return (

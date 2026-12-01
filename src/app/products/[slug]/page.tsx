@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { loadCms } from "@/lib/cms-runtime";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight } from "lucide-react";
@@ -20,13 +21,16 @@ interface Params {
   params: Promise<{ slug: string }>;
 }
 
-export function generateStaticParams() {
+export async function generateStaticParams() {
+  await loadCms();
   return getProducts().map((p) => ({ slug: p.slug }));
 }
 
-export const dynamicParams = false;
+// Products added in WordPress after the build render on first visit (unknown slugs still 404).
+export const dynamicParams = true;
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
+  await loadCms();
   const { slug } = await params;
   const product = getProduct(slug);
   if (!product) return {};
@@ -76,6 +80,7 @@ function List({ title, items }: { title: string; items: string[] }) {
 }
 
 export default async function ProductPage({ params }: Params) {
+  await loadCms();
   const { slug } = await params;
   const product = getProduct(slug);
   if (!product) notFound();

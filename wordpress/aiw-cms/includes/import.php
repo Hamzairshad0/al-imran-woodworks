@@ -105,6 +105,24 @@ function aiw_import(array $seed, bool $overwrite = false): array {
         aiw_set_base($id, $a);
     }
 
+    // Site pages: fill empty fields with the website's current wording (photos stay empty = website's own,
+    // previewed in the editor from the stored defaults). Pages may already exist, created empty on first admin visit.
+    foreach ($seed['pages'] ?? [] as $slug => $values) {
+        if (!isset(AIW_PAGES[$slug]) || !is_array($values)) continue;
+        $existing = get_posts(['post_type' => 'aiw_page', 'name' => $slug, 'post_status' => 'any', 'numberposts' => 1]);
+        $id = $existing ? $existing[0]->ID : wp_insert_post(wp_slash(['post_type' => 'aiw_page', 'post_name' => $slug, 'post_title' => AIW_PAGES[$slug], 'post_status' => 'publish', 'menu_order' => array_search($slug, array_keys(AIW_PAGES), true)]));
+        if (!$id || is_wp_error($id)) continue;
+        $filled = false;
+        foreach (aiw_page_fields($slug) as $key => $def) {
+            if ($def['type'] === 'media' || !array_key_exists($key, $values)) continue;
+            if (!$overwrite && trim((string) get_post_meta($id, "aiw_$key", true)) !== '') continue;
+            aiw_set($id, $key, $def, $values[$key]);
+            $filled = true;
+        }
+        aiw_set_base($id, $values);
+        $stats[$existing ? ($filled ? 'updated' : 'skipped') : 'created']++;
+    }
+
     return $stats;
 }
 

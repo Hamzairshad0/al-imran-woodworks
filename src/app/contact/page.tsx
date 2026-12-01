@@ -1,10 +1,11 @@
 import Link from "next/link";
+import { loadCms } from "@/lib/cms-runtime";
 import { ArrowUpRight } from "lucide-react";
 import { Plate } from "@/components/ui/Plate";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { EnquiryButton } from "@/components/enquiry/EnquiryButton";
 import { business } from "@/config/site";
-import { articleHref } from "@/lib/content";
+import { pageContent, titleLines } from "@/data/pages";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
@@ -13,14 +14,11 @@ export const metadata = pageMetadata({
   path: "/contact",
 });
 
-const SEND = [
-  { n: "01", title: "A photograph of the space", text: "Each wall straight-on, in daylight." },
-  { n: "02", title: "Rough measurements", text: "Width, height and ceiling height are enough to begin.", link: { href: articleHref("measuring-a-door-opening"), label: "How to measure an opening" } },
-  { n: "03", title: "A reference you like", text: "A door, a sofa, a room — or anything you don't want." },
-];
-
-export default function ContactPage() {
+export default async function ContactPage() {
+  await loadCms();
   const place = [business.location.city, business.location.country].filter(Boolean).join(", ");
+  const contact = pageContent("contact"); // editable in WordPress → Site pages → Contact
+  const send = contact.steps.map((s, i) => ({ ...s, n: String(i + 1).padStart(2, "0"), link: s.href && s.linkLabel ? { href: s.href, label: s.linkLabel } : undefined }));
 
   return (
     <section aria-labelledby="contact-title" className="pt-[calc(var(--header-h)+1rem)]">
@@ -28,29 +26,28 @@ export default function ContactPage() {
         <Breadcrumbs items={[{ label: "Contact", href: "/contact" }]} />
         <div className="grid-editorial mt-8 gap-y-10 pb-[var(--section-y-tight)]">
           <div className="col-span-4 md:col-span-6 md:row-span-2">
-            <Plate media="contact-door" aspect="aspect-[4/5]" sizes="(min-width: 768px) 50vw, 100vw" priority />
+            <Plate media={contact.photo} aspect="aspect-[4/5]" sizes="(min-width: 768px) 50vw, 100vw" priority />
           </div>
 
           <div className="col-span-4 md:col-span-5 md:col-start-8">
             <p className="index text-oxblood">(Enquire)</p>
             <h1 id="contact-title" className="display-xl mt-4">
-              <span className="rise-line">
-                <span>Start with</span>
-              </span>
-              <span className="rise-line" style={{ ["--i" as string]: 1 }}>
-                <span>a photograph.</span>
-              </span>
+              {titleLines(contact.title).map((line, i) => (
+                <span key={i} className="rise-line" style={{ ["--i" as string]: i }}>
+                  <span>{line}</span>
+                </span>
+              ))}
             </h1>
             <div className="fade-in mt-8 flex flex-col gap-3 xs:flex-row xs:flex-wrap xs:items-center" style={{ ["--d" as string]: "0.5s" }}>
               <EnquiryButton request={{ context: "general", path: "/contact" }} label="Enquire on WhatsApp" />
             </div>
-            <p className="meta mt-3 text-graphite">We prepare the message; you review it before sending.</p>
+            <p className="meta mt-3 text-graphite">{contact.note}</p>
           </div>
 
           <div className="col-span-4 self-end md:col-span-5 md:col-start-8">
             <p className="index text-graphite">(What to send)</p>
             <ol className="mt-3 border-t border-ink/15">
-              {SEND.map((s) => (
+              {send.map((s) => (
                 <li key={s.n} className="grid grid-cols-[2.5rem_1fr] gap-x-3 border-b border-ink/15 py-3.5">
                   <span className="index pt-1 text-oxblood">({s.n})</span>
                   <span>

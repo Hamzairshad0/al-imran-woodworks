@@ -36,6 +36,8 @@ const { categories } = await import("@/data/categories");
 const { articles } = await import("@/data/journal");
 const { resolveMedia } = await import("@/data/assets");
 const { business } = await import("@/config/site");
+const { PAGE_DEFAULTS } = await import("@/data/pages");
+const isAssetId = (k, v) => typeof v === "string" && k.toLowerCase().includes("photo");
 
 const resolveAll = (refs) => (refs ?? []).map(resolveMedia);
 
@@ -63,6 +65,8 @@ const seed = {
   })),
   products,
   articles: articles.map((a) => ({ ...a, cover: resolveMedia(a.cover) })),
+  // Site pages with their current wording; photos resolved so WordPress can preview them.
+  pages: Object.fromEntries(Object.entries(PAGE_DEFAULTS).map(([slug, fields]) => [slug, Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, isAssetId(k, v) ? resolveMedia(v) : v]))])),
 };
 
 process.stdout.write(JSON.stringify(seed, null, 2));

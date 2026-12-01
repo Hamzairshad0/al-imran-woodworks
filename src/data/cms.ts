@@ -2,7 +2,7 @@ import snapshot from "@/data/cms-snapshot.json";
 import { slot, type Asset } from "@/data/assets";
 import { categories as staticCategories } from "@/data/categories";
 import { DEFAULT_FINISHES, DOOR_SIZES, FURNITURE_SIZES, TBC } from "@/data/products";
-import type { Category, CategorySlug, JournalArticle, Product } from "@/types/catalogue";
+import type { Category, CategorySlug, JournalArticle, Product, Project } from "@/types/catalogue";
 
 /**
  * WORDPRESS CONTENT (headless CMS)
@@ -22,13 +22,46 @@ type CmsCategory = Partial<Pick<Category, "name" | "navLabel" | "intro" | "galle
   seo?: Partial<Category["seo"]>;
 };
 
-interface CmsSnapshot {
+export interface CmsSnapshot {
   categories?: CmsCategory[];
   products?: Partial<Product>[];
   articles?: Partial<JournalArticle>[];
+  /** Site pages: page slug → field → value (text, list or photo). See src/data/pages.ts. */
+  pages?: Record<string, Record<string, unknown>>;
+  projects?: Partial<Project>[];
+  /** WordPress media URL → local copy in public/cms-media (written by scripts/cms-pull.mjs). */
+  media?: Record<string, string>;
 }
 
-const cms = snapshot as unknown as CmsSnapshot;
+/**
+ * The current content. It starts as the build-time snapshot; in production `loadCms()`
+ * (src/lib/cms-runtime.ts) replaces it with WordPress's live feed, cached until WordPress
+ * calls /api/revalidate — so edits go live in seconds without a rebuild.
+ */
+let cms = snapshot as unknown as CmsSnapshot;
+let version = 0;
+const buildMedia = cms.media ?? {};
+
+/** Photos already copied into the site at build time are served locally; new uploads load from WordPress. */
+function localiseMedia(node: unknown): void {
+  if (Array.isArray(node)) node.forEach(localiseMedia);
+  else if (node && typeof node === "object") {
+    const o = node as Record<string, unknown>;
+    if (typeof o.src === "string" && buildMedia[o.src]) o.src = buildMedia[o.src];
+    Object.values(o).forEach(localiseMedia);
+  }
+}
+
+export function setCmsContent(data: CmsSnapshot): void {
+  localiseMedia(data);
+  cms = data;
+  version++;
+}
+
+/** Changes whenever the content is replaced, so derived data can be memoised. */
+export const cmsVersion = () => version;
+
+export const cmsPages = () => cms.pages ?? {};
 
 const known = new Map(staticCategories.map((c) => [c.slug as string, c]));
 
@@ -119,4 +152,28 @@ function toArticle(a: Partial<JournalArticle>): JournalArticle | null {
 export function withCmsArticles(list: JournalArticle[]): JournalArticle[] {
   const fromCms = (cms.articles ?? []).map(toArticle).filter((a): a is JournalArticle => a !== null);
   return fromCms.length ? fromCms : list;
+}
+
+function toProject(p: Partial<Project>): Project | null {
+  if (!p.slug || !p.title || !p.cover) return null; // a project is only shown with a real cover photo
+  return {
+    slug: p.slug,
+    title: p.title,
+    type: p.type ?? "",
+    city: p.city ?? null,
+    materials: p.materials ?? [],
+    summary: p.summary ?? "",
+    body: p.body ?? [],
+    cover: p.cover,
+    gallery: p.gallery ?? [],
+    categories: (p.categories ?? []).filter((c) => known.has(c)),
+    related: p.related ?? [],
+    status: "documented",
+    publication: "published",
+  };
+}
+
+/** Completed projects published in WordPress (Projects), in WordPress order. None until the business adds them. */
+export function cmsProjects(): Project[] {
+  return (cms.projects ?? []).map(toProject).filter((p): p is Project => p !== null);
 }

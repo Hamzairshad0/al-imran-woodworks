@@ -21,14 +21,28 @@ function aiw_business_fields(): array {
 
 function aiw_website_fields(): array {
     return [
-        'frontend_url' => ['label' => 'Website URL', 'help' => 'e.g. https://al-imran-woodworks.vercel.app — visitors to the WordPress front end are sent here.'],
-        'deploy_hook' => ['label' => 'Vercel Deploy Hook URL', 'help' => 'Vercel → Project → Settings → Git → Deploy Hooks. Called about a minute after content changes, so the site rebuilds with them.'],
+        'frontend_url' => ['label' => 'Website URL', 'help' => 'e.g. https://al-imran-woodworks.vercel.app — visitors to the WordPress front end are sent here, and content changes are announced to it.'],
+        'revalidate_secret' => ['label' => 'Instant publishing secret', 'help' => 'Copy this into Vercel → Settings → Environment Variables as CMS_REVALIDATE_SECRET, then redeploy once. Content changes then go live within seconds.'],
+        'deploy_hook' => ['label' => 'Vercel Deploy Hook URL', 'help' => 'Vercel → Project → Settings → Git → Deploy Hooks. Rebuilds the site after Business details change (and after any change while instant publishing is not set up).'],
     ];
 }
 
 add_action('admin_init', function () {
     register_setting('aiw_business', 'aiw_business', ['type' => 'array', 'sanitize_callback' => fn($v) => array_map('sanitize_text_field', (array) $v)]);
-    register_setting('aiw_website', 'aiw_website', ['type' => 'array', 'sanitize_callback' => fn($v) => array_map('esc_url_raw', (array) $v)]);
+    register_setting('aiw_website', 'aiw_website', ['type' => 'array', 'sanitize_callback' => function ($v) {
+        $v = (array) $v;
+        return [
+            'frontend_url' => esc_url_raw($v['frontend_url'] ?? ''),
+            'revalidate_secret' => preg_replace('/[^A-Za-z0-9_-]/', '', (string) ($v['revalidate_secret'] ?? '')),
+            'deploy_hook' => esc_url_raw($v['deploy_hook'] ?? ''),
+        ];
+    }]);
+    // A random secret is created once, so instant publishing only needs copying it into Vercel.
+    $site = (array) get_option('aiw_website', []);
+    if (empty($site['revalidate_secret'])) {
+        $site['revalidate_secret'] = wp_generate_password(32, false);
+        update_option('aiw_website', $site);
+    }
 });
 
 add_action('admin_menu', function () {

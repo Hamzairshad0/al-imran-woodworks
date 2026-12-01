@@ -34,11 +34,11 @@ function SectionHead({ id, title, line, link }: { id: string; title: string; lin
 }
 
 /* 02 — OUR PRODUCTS ------------------------------------------------------------------------- */
-export function ProductsSection({ tiles }: { tiles: CategoryTile[] }) {
+export function ProductsSection({ tiles, title, line }: { tiles: CategoryTile[]; title: string; line: string }) {
   return (
     <section aria-labelledby="products-title" className="section-tight">
       <div className="shell">
-        <SectionHead id="products-title" title="Our Products" line="Nine collections, each made to order in our Lahore workshop." />
+        <SectionHead id="products-title" title={title} line={line} />
         <CategoryTiles tiles={tiles} />
       </div>
     </section>
@@ -52,11 +52,11 @@ export interface FeaturedItem {
   attributes: { label: string; value: string }[];
 }
 
-export function FeaturedSection({ items }: { items: FeaturedItem[] }) {
+export function FeaturedSection({ items, title }: { items: FeaturedItem[]; title: string }) {
   return (
     <section aria-labelledby="featured-title" className="bg-bone-2 py-[var(--section-y-tight)]">
       <div className="shell">
-        <SectionHead id="featured-title" title="Featured Work" link={{ href: "/collections", label: "All products" }} />
+        <SectionHead id="featured-title" title={title} link={{ href: "/collections", label: "All products" }} />
         {/* Phones: a swipeable row with the next card peeking in. Tablets and up: a grid. */}
         <ul className="rail -mx-[var(--gutter)] flex snap-x snap-mandatory gap-4 overflow-x-auto px-[var(--gutter)] pb-2 [scroll-padding-inline:var(--gutter)] md:mx-0 md:grid md:grid-cols-3 md:gap-x-[clamp(0.75rem,0.4rem+1.4vw,1.5rem)] md:gap-y-12 md:overflow-visible md:px-0 md:pb-0">
           {items.map(({ product, categoryName, attributes }) => (
@@ -71,7 +71,7 @@ export function FeaturedSection({ items }: { items: FeaturedItem[] }) {
 }
 
 /* 04 — ABOUT US ------------------------------------------------------------------------------ */
-export function AboutSection({ media }: { media: MediaRef }) {
+export function AboutSection({ media, title, text }: { media: MediaRef; title: string; text: string }) {
   return (
     <section aria-labelledby="about-title" className="section-tight">
       <div className="shell grid-editorial items-center gap-y-8">
@@ -80,11 +80,9 @@ export function AboutSection({ media }: { media: MediaRef }) {
         </div>
         <div className="col-span-4 md:col-span-4 md:col-start-9">
           <h2 id="about-title" className="display-m" data-reveal="up">
-            About Us
+            {title}
           </h2>
-          <p className="mt-5 text-[1.0625rem] leading-relaxed">
-            {business.name} makes doors, kitchens, wardrobes and furniture to order{business.location.city ? ` in ${business.location.city}` : ""} — measured for your home and finished by hand.
-          </p>
+          <p className="mt-5 text-[1.0625rem] leading-relaxed">{text}</p>
           <dl className="mt-6 border-t border-ink/15">
             {business.ceo && (
               <div className="grid grid-cols-[6.5rem_1fr] border-b border-ink/15 py-3">
@@ -111,7 +109,7 @@ export function AboutSection({ media }: { media: MediaRef }) {
 }
 
 /* 05 — CONTACT ------------------------------------------------------------------------------- */
-export function ContactSection({ media }: { media: MediaRef }) {
+export function ContactSection({ media, title, text }: { media: MediaRef; title: string[]; text: string }) {
   return (
     <section data-tone="dark" aria-labelledby="contact-title" className="relative isolate overflow-hidden bg-ink text-bone">
       <div className="absolute inset-0 -z-10">
@@ -120,13 +118,14 @@ export function ContactSection({ media }: { media: MediaRef }) {
       </div>
       <div className="shell flex min-h-[min(80svh,46rem)] flex-col justify-end py-[clamp(2.5rem,1.5rem+3vw,4.5rem)]">
         <h2 id="contact-title" className="display-xl" data-reveal="up">
-          Let&rsquo;s make
-          <br />
-          something.
+          {title.map((line, i) => (
+            <span key={i}>
+              {i > 0 && <br />}
+              {line}
+            </span>
+          ))}
         </h2>
-        <p className="mt-5 max-w-md text-[1.0625rem] leading-relaxed text-bone/85">
-          Send us a photo of your room, a sketch or the design you like. We reply on WhatsApp.
-        </p>
+        <p className="mt-5 max-w-md text-[1.0625rem] leading-relaxed text-bone/85">{text}</p>
         <div className="mt-7 flex flex-wrap items-center gap-x-8 gap-y-4">
           <EnquiryButton request={{ context: "general", path: "/" }} label="Enquire on WhatsApp" variant="solid" />
           <Link href="/contact" className="eyebrow group inline-flex min-h-11 items-center gap-2">

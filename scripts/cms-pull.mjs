@@ -80,12 +80,13 @@ async function pull() {
 
   mkdirSync(MEDIA_DIR, { recursive: true });
   const local = new Map();
-  for (const a of remoteAssets([data.categories, data.products, data.articles])) {
+  for (const a of remoteAssets([data.categories, data.products, data.articles, data.pages, data.projects])) {
     if (!local.has(a.src)) local.set(a.src, await download(a.src));
     a.src = local.get(a.src);
   }
 
   const { business = {}, ...content } = data;
+  content.media = Object.fromEntries(local); // lets the live feed (instant publishing) reuse these local copies
   const changed = [writeIfChanged(BUSINESS, business), writeIfChanged(SNAPSHOT, content)].some(Boolean);
   return { changed, summary: `${data.products?.length ?? 0} products, ${data.categories?.length ?? 0} collections, ${data.articles?.length ?? 0} journal posts, ${local.size} media files` };
 }

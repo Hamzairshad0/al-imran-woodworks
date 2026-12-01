@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { loadCms } from "@/lib/cms-runtime";
 import { ArrowRight } from "lucide-react";
 import { Plate } from "@/components/ui/Plate";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
@@ -121,7 +122,8 @@ const CARE = [
   { title: "Check the hardware", text: "Tighten hinge screws and lightly lubricate locks and hinges, so heavy doors do not drop and rub." },
 ];
 
-export default function MaterialsPage() {
+export default async function MaterialsPage() {
+  await loadCms();
   return (
     <>
       {/* 1 — Hero */}

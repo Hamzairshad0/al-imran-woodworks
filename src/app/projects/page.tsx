@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { loadCms } from "@/lib/cms-runtime";
+import { pageContent } from "@/data/pages";
+import { getProjects, projectHref } from "@/lib/projects";
 import { ArrowUpRight } from "lucide-react";
 import { Plate } from "@/components/ui/Plate";
 import { Rail } from "@/components/ui/Rail";
@@ -19,8 +22,11 @@ export const metadata = pageMetadata({
  * (docs/BUSINESS-DETAILS.md), so this page points to the business's own published work
  * rather than presenting stock photography as completed projects.
  */
-export default function ProjectsPage() {
+export default async function ProjectsPage() {
+  await loadCms();
   const categories = getCategories();
+  const projects = getProjects();
+  const intro = pageContent("projects").intro; // editable in WordPress → Site pages → Projects
   return (
     <>
       <section aria-labelledby="projects-title" className="pt-[calc(var(--header-h)+1rem)]">
@@ -33,9 +39,7 @@ export default function ProjectsPage() {
               </span>
             </h1>
             <div className="fade-in col-span-4 md:col-span-4 md:pb-3" style={{ ["--d" as string]: "0.4s" }}>
-              <p className="text-[0.9375rem] leading-relaxed text-graphite">
-                Completed projects are published here as they are photographed and approved by our clients. Until then, see recent work where the workshop shares it.
-              </p>
+              <p className="text-[0.9375rem] leading-relaxed text-graphite">{intro}</p>
               <ul className="mt-5 flex flex-wrap gap-x-8 gap-y-2">
                 {[business.social.instagram, business.social.facebook].map((s) => (
                   <li key={s.url}>
@@ -51,6 +55,27 @@ export default function ProjectsPage() {
           </div>
         </div>
       </section>
+
+      {projects.length > 0 && (
+        <section aria-labelledby="projects-list" className="pb-[var(--section-y-tight)]">
+          <div className="shell">
+            <h2 id="projects-list" className="sr-only">
+              Completed projects
+            </h2>
+            <ul className="grid gap-x-[clamp(0.75rem,0.4rem+1.4vw,1.5rem)] gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+              {projects.map((p) => (
+                <li key={p.slug}>
+                  <Link href={projectHref(p.slug)} className="group block">
+                    <Plate media={p.cover} aspect="aspect-[4/5]" sizes="(min-width: 1024px) 32vw, (min-width: 640px) 48vw, 100vw" zoom hideLabel />
+                    <h3 className="title mt-4">{p.title}</h3>
+                    {(p.type || p.city) && <p className="meta mt-1 text-graphite">{[p.type, p.city].filter(Boolean).join(" · ")}</p>}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
 
       <section aria-labelledby="projects-services" className="bg-bone-2 py-[var(--section-y-tight)]">
         <div className="shell">

@@ -25,6 +25,42 @@ function aiw_content(): array {
         'categories' => array_map('aiw_collection_payload', aiw_posts('aiw_collection')),
         'products' => array_map('aiw_product_payload', aiw_posts('aiw_product')),
         'articles' => array_map('aiw_article_payload', aiw_posts('post', ['orderby' => ['date' => 'DESC', 'menu_order' => 'ASC']])),
+        'pages' => aiw_pages_payload(),
+        'projects' => array_values(array_filter(array_map('aiw_project_payload', aiw_posts('aiw_project')))),
+    ];
+}
+
+/** Site pages: page slug → only the fields that are filled in (the website keeps its defaults for the rest). */
+function aiw_pages_payload(): array {
+    $out = [];
+    foreach (aiw_posts('aiw_page') as $post) {
+        $page = [];
+        foreach (aiw_page_fields($post->post_name) as $key => $def) {
+            $v = aiw_get($post->ID, $key, $def);
+            if ($def['type'] === 'media') $v = $v ? aiw_asset($v) : null;
+            if ($v !== null && $v !== [] && $v !== '') $page[$key] = $v;
+        }
+        if ($page) $out[$post->post_name] = $page;
+    }
+    return $out;
+}
+
+function aiw_project_payload(WP_Post $post): ?array {
+    $f = aiw_project_fields();
+    $g = fn(string $key) => aiw_get($post->ID, $key, $f[$key]);
+    $cover = $g('cover') ? aiw_asset($g('cover')) : null;
+    if (!$cover) return null; // shown only once it has a cover photo
+    return [
+        'slug' => $post->post_name,
+        'title' => aiw_title($post),
+        'type' => $g('type') ?? '',
+        'city' => $g('city'),
+        'summary' => $g('summary') ?? '',
+        'body' => $g('body'),
+        'materials' => $g('materials'),
+        'cover' => $cover,
+        'gallery' => aiw_assets($g('gallery')),
+        'categories' => $g('categories'),
     ];
 }
 

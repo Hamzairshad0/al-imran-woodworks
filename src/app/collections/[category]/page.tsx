@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { loadCms } from "@/lib/cms-runtime";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { Plate } from "@/components/ui/Plate";
@@ -16,13 +17,15 @@ interface Params {
   params: Promise<{ category: string }>;
 }
 
-export function generateStaticParams() {
+export async function generateStaticParams() {
+  await loadCms();
   return getCategories().map((c) => ({ category: c.slug }));
 }
 
 export const dynamicParams = false;
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
+  await loadCms();
   const { category: slug } = await params;
   const category = getCategory(slug);
   if (!category) return {};
@@ -41,6 +44,7 @@ function optionImage(products: Product[]): Asset | undefined {
  * a few more photographs, and the other categories one tap away.
  */
 export default async function CategoryPage({ params }: Params) {
+  await loadCms();
   const { category: slug } = await params;
   const category = getCategory(slug);
   if (!category) notFound();

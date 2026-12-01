@@ -1,12 +1,12 @@
-import { PROCESS_STEPS } from "./process";
+import { pageContent } from "@/data/pages";
 import { cn } from "@/lib/cn";
 
-/** The six stages of a commission as a numbered editorial ledger. */
+/** The stages of a commission as a numbered editorial ledger (editable in WordPress → Site pages → Process). */
 export function ProcessSteps({ tone = "light", className }: { tone?: "light" | "dark"; className?: string }) {
   const dark = tone === "dark";
   return (
     <ol className={cn("border-t", dark ? "border-ivory/15" : "border-charcoal/15", className)}>
-      {PROCESS_STEPS.map((step, i) => (
+      {pageContent("process").steps.map((step, i) => (
         <li
           key={step.title}
           data-reveal="up"

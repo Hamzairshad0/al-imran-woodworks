@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { loadCms } from "@/lib/cms-runtime";
 import { notFound } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { Plate } from "@/components/ui/Plate";
@@ -12,11 +13,13 @@ import { business, siteUrl } from "@/config/site";
 
 type Params = { slug: string };
 
-export function generateStaticParams(): Params[] {
+export async function generateStaticParams(): Promise<Params[]> {
+  await loadCms();
   return getArticles().map((a) => ({ slug: a.slug }));
 }
 
 export async function generateMetadata({ params }: { params: Promise<Params> }) {
+  await loadCms();
   const { slug } = await params;
   const article = getArticle(slug);
   if (!article) return {};
@@ -30,6 +33,7 @@ const anchor = (heading: string) =>
     .replace(/^-|-$/g, "");
 
 export default async function ArticlePage({ params }: { params: Promise<Params> }) {
+  await loadCms();
   const { slug } = await params;
   const article = getArticle(slug);
   if (!article) notFound();

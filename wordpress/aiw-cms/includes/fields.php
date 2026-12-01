@@ -84,7 +84,19 @@ function aiw_get(int $post_id, string $key, array $def) {
     switch ($def['type']) {
         case 'lines':
         case 'styles':
+        case 'collections':
             return array_values(array_filter(array_map('trim', preg_split('/\r?\n/', (string) $raw)), 'strlen'));
+        case 'steps':
+            // one per line: Title | Text  (optionally | /link | Link label)
+            $steps = [];
+            foreach (preg_split('/\r?\n/', (string) $raw) as $line) {
+                $parts = array_map('trim', explode('|', $line));
+                if (($parts[0] ?? '') === '') continue;
+                $step = ['title' => $parts[0], 'text' => $parts[1] ?? ''];
+                if (!empty($parts[2]) && !empty($parts[3])) $step += ['href' => $parts[2], 'linkLabel' => $parts[3]];
+                $steps[] = $step;
+            }
+            return $steps;
         case 'paragraphs':
             return array_values(array_filter(array_map('trim', preg_split('/\r?\n\s*\r?\n/', (string) $raw)), 'strlen'));
         case 'checkbox':
@@ -104,7 +116,11 @@ function aiw_set(int $post_id, string $key, array $def, $value): void {
     switch ($def['type']) {
         case 'lines':
         case 'styles':
+        case 'collections':
             $value = implode("\n", (array) $value);
+            break;
+        case 'steps':
+            $value = implode("\n", array_map(fn($s) => implode(' | ', array_filter([$s['title'] ?? '', $s['text'] ?? '', $s['href'] ?? null, $s['linkLabel'] ?? null], fn($x) => $x !== null)), (array) $value));
             break;
         case 'paragraphs':
             $value = implode("\n\n", (array) $value);
@@ -130,7 +146,8 @@ function aiw_render_fields(WP_Post $post, array $fields): void {
             case 'textarea':
             case 'lines':
             case 'paragraphs':
-                $rows = $def['type'] === 'paragraphs' ? 8 : 4;
+            case 'steps':
+                $rows = in_array($def['type'], ['paragraphs', 'steps'], true) ? 8 : 4;
                 printf('<textarea id="aiw-%s" name="%s" rows="%d" class="large-text">%s</textarea>', esc_attr($key), esc_attr($name), $rows, esc_textarea($raw));
                 break;
             case 'select':
@@ -152,6 +169,13 @@ function aiw_render_fields(WP_Post $post, array $fields): void {
                     echo '</optgroup>';
                 }
                 echo '</select>';
+                break;
+            case 'collections':
+                $chosen = array_filter(array_map('trim', preg_split('/\r?\n/', (string) $raw)));
+                printf('<input type="hidden" name="%s[]" value="">', esc_attr($name));
+                foreach (AIW_CATEGORIES as $slug => $label) {
+                    printf('<label style="display:inline-block;margin:0 14px 6px 0"><input type="checkbox" name="%s[]" value="%s"%s> %s</label>', esc_attr($name), esc_attr($slug), checked(in_array($slug, $chosen, true), true, false), esc_html($label));
+                }
                 break;
             case 'styles':
                 $chosen = array_filter(array_map('trim', preg_split('/\r?\n/', (string) $raw)));
@@ -212,15 +236,15 @@ function aiw_save_fields(int $post_id, array $fields): void {
     foreach ($fields as $key => $def) {
         if (!array_key_exists($key, $input)) continue;
         $value = $input[$key];
-        if ($def['type'] === 'styles') $value = implode("\n", array_map('sanitize_key', (array) $value));
-        $value = in_array($def['type'], ['textarea', 'lines', 'paragraphs', 'styles'], true) ? sanitize_textarea_field($value) : sanitize_text_field($value);
+        if (in_array($def['type'], ['styles', 'collections'], true)) $value =implode("\n", array_map('sanitize_key', (array) $value));
+        $value = in_array($def['type'], ['textarea', 'lines', 'paragraphs', 'styles', 'collections', 'steps'], true) ? sanitize_textarea_field($value) : sanitize_text_field($value);
         update_post_meta($post_id, "aiw_$key", $value);
     }
 }
 
 add_action('admin_enqueue_scripts', function () {
     $screen = get_current_screen();
-    if (!$screen || !in_array($screen->post_type, ['aiw_product', 'aiw_collection', 'post'], true)) return;
+    if (!$screen || !in_array($screen->post_type, ['aiw_product', 'aiw_collection', 'post', 'aiw_page', 'aiw_project'], true)) return;
     wp_enqueue_media();
     wp_add_inline_style('wp-admin', '.aiw-media-preview img{width:72px;height:72px;object-fit:cover;margin:0 6px 6px 0;border:1px solid #dcdcde}');
     wp_add_inline_script('jquery-core', <<<'JS'

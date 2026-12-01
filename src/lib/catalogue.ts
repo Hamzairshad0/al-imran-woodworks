@@ -1,6 +1,6 @@
 import { categories as staticCategories } from "@/data/categories";
 import { products as staticProducts } from "@/data/products";
-import { withCmsCategories, withCmsProducts } from "@/data/cms";
+import { cmsVersion, withCmsCategories, withCmsProducts } from "@/data/cms";
 import { servicesNav } from "@/config/navigation";
 import type { Category, CategorySlug, Product, Subcategory } from "@/types/catalogue";
 
@@ -9,15 +9,20 @@ import type { Category, CategorySlug, Product, Subcategory } from "@/types/catal
  * draft / unverified records can never leak into rendered pages, links or the sitemap.
  */
 
-// WordPress content (when configured) laid over the static catalogue. See src/data/cms.ts.
-const categories = withCmsCategories(staticCategories);
-const products = withCmsProducts(staticProducts);
+// WordPress content (when configured) laid over the static catalogue, recomputed when it changes. See src/data/cms.ts.
+let memo: { version: number; categories: Category[]; products: Product[] } | null = null;
+function source() {
+  if (!memo || memo.version !== cmsVersion()) {
+    memo = { version: cmsVersion(), categories: withCmsCategories(staticCategories), products: withCmsProducts(staticProducts) };
+  }
+  return memo;
+}
 
 const isPublished = <T extends { publication: string }>(x: T) => x.publication === "published";
 
 export function getCategories(): Category[] {
-  return categories
-    .filter(isPublished)
+  return source()
+    .categories.filter(isPublished)
     .map((c) => ({ ...c, subcategories: c.subcategories.filter(isPublished), styles: c.styles?.filter(isPublished) }));
 }
 
@@ -31,7 +36,7 @@ export function getCategory(slug: string): Category | undefined {
  */
 export function getProducts(): Product[] {
   const cats = new Map(getCategories().map((c) => [c.slug, c]));
-  return products.flatMap((p) => {
+  return source().products.flatMap((p) => {
     const c = cats.get(p.category);
     if (!c || !isPublished(p)) return [];
     if (p.subcategory !== null && !c.subcategories.some((s) => s.slug === p.subcategory)) return [];

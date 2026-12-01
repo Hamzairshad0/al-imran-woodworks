@@ -1,5 +1,5 @@
 import { articles as staticArticles } from "@/data/journal";
-import { withCmsArticles } from "@/data/cms";
+import { cmsVersion, withCmsArticles } from "@/data/cms";
 import type { JournalArticle } from "@/types/catalogue";
 
 /**
@@ -7,8 +7,12 @@ import type { JournalArticle } from "@/types/catalogue";
  * drafts can never leak into rendered pages, links or the sitemap.
  */
 
-// WordPress journal posts (when configured) replace the static articles. See src/data/cms.ts.
-const articles = withCmsArticles(staticArticles);
+// WordPress journal posts (when configured) replace the static articles, recomputed when they change. See src/data/cms.ts.
+let memo: { version: number; articles: JournalArticle[] } | null = null;
+function source(): JournalArticle[] {
+  if (!memo || memo.version !== cmsVersion()) memo = { version: cmsVersion(), articles: withCmsArticles(staticArticles) };
+  return memo.articles;
+}
 
 const isPublished = <T extends { publication: string }>(x: T) => x.publication === "published";
 
@@ -16,7 +20,7 @@ const isPublished = <T extends { publication: string }>(x: T) => x.publication =
 
 /** Newest first; data order breaks ties. */
 export function getArticles(): JournalArticle[] {
-  return articles
+  return source()
     .filter(isPublished)
     .map((a, i) => ({ a, i }))
     .sort((x, y) => y.a.date.localeCompare(x.a.date) || x.i - y.i)

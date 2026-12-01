@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { loadCms } from "@/lib/cms-runtime";
+import { pageContent, titleLines } from "@/data/pages";
 import { Plate } from "@/components/ui/Plate";
 import { Rail } from "@/components/ui/Rail";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
@@ -17,30 +19,41 @@ export const metadata = pageMetadata({
  * About: facts only. Company history, founding year and team are not yet supplied by the
  * business (docs/BUSINESS-DETAILS.md), so none are written here.
  */
-export default function AboutPage() {
+export default async function AboutPage() {
+  await loadCms();
   const categories = getCategories();
   const place = [business.location.city, business.location.country].filter(Boolean).join(", ");
+  const about = pageContent("about"); // editable in WordPress → Site pages → About
 
   return (
     <>
       <section data-tone="dark" aria-labelledby="about-title" className="relative isolate h-[88svh] min-h-[32rem] overflow-hidden bg-ink text-bone">
         <div className="absolute inset-0 -z-10">
-          <Plate media="about-workshop" fill sizes="100vw" priority />
+          <Plate media={about.photo} fill sizes="100vw" priority />
           <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(180deg,rgba(23,23,22,.5),rgba(23,23,22,0)_30%,rgba(23,23,22,0)_50%,rgba(23,23,22,.7))]" />
         </div>
         <div className="shell flex h-full flex-col justify-between pb-[clamp(1.5rem,1rem+2vw,3rem)] pt-[calc(var(--header-h)+1rem)]">
           <Breadcrumbs items={[{ label: "About", href: "/about" }]} tone="dark" />
           <h1 id="about-title" className="display-hero">
-            <span className="rise-line">
-              <span>The workshop</span>
-            </span>
+            {titleLines(about.title).map((line, i) => (
+              <span key={i} className="rise-line" style={{ ["--i" as string]: i }}>
+                <span>{line}</span>
+              </span>
+            ))}
           </h1>
         </div>
       </section>
 
       <section aria-label="Al-Imran Wood Works" className="section-tight">
         <div className="shell grid-editorial gap-y-10">
-          <h2 className="display-m col-span-4 md:col-span-6">{business.name}</h2>
+          <div className="col-span-4 md:col-span-6">
+            <h2 className="display-m">{business.name}</h2>
+            {about.story.map((p, i) => (
+              <p key={i} className="mt-5 max-w-xl text-[1.0625rem] leading-relaxed">
+                {p}
+              </p>
+            ))}
+          </div>
           <dl className="col-span-4 border-t border-ink/15 md:col-span-5 md:col-start-8">
             {business.ceo && (
               <div className="grid grid-cols-[7rem_1fr] border-b border-ink/15 py-4">
@@ -90,7 +103,7 @@ export default function AboutPage() {
       <section aria-labelledby="about-cta" className="section-tight">
         <div className="shell flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
           <h2 id="about-cta" className="display-l max-w-3xl">
-            Tell us about the room.
+            {about.ctaTitle}
           </h2>
           <EnquiryButton request={{ context: "general", path: "/about" }} label="Enquire on WhatsApp" />
         </div>

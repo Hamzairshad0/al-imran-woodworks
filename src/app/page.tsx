@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { loadCms } from "@/lib/cms-runtime";
+import { pageContent, titleLines } from "@/data/pages";
 import { HomeHero } from "@/components/home/HomeHero";
 import { AboutSection, ContactSection, FeaturedSection, ProductsSection, type FeaturedItem } from "@/components/home/HomeSections";
 import { getCategory, getCategoryTiles, getFeaturedProducts, getProductAttributes } from "@/lib/catalogue";
@@ -41,14 +43,16 @@ function featured(): FeaturedItem[] {
 }
 
 /** Five sections: Hero · Our Products · Featured Work · About Us · Contact. */
-export default function HomePage() {
+export default async function HomePage() {
+  await loadCms();
+  const home = pageContent("home"); // wording and photos editable in WordPress → Site pages → Home
   return (
     <>
-      <HomeHero landscape="door-hero" portrait="door-hero-portrait" />
-      <ProductsSection tiles={getCategoryTiles()} />
-      <FeaturedSection items={featured()} />
-      <AboutSection media="about-workshop" />
-      <ContactSection media="contact-door" />
+      <HomeHero landscape={home.heroPhoto} portrait={home.heroPhotoMobile} eyebrow={home.heroEyebrow} title={titleLines(home.heroTitle)} />
+      <ProductsSection tiles={getCategoryTiles()} title={home.productsTitle} line={home.productsLine} />
+      <FeaturedSection items={featured()} title={home.featuredTitle} />
+      <AboutSection media={home.aboutPhoto} title={home.aboutTitle} text={home.aboutText} />
+      <ContactSection media={home.contactPhoto} title={titleLines(home.contactTitle)} text={home.contactText} />
     </>
   );
 }
