@@ -173,6 +173,7 @@ function aiw_render_fields(WP_Post $post, array $fields): void {
                     echo wp_get_attachment_image($id, 'thumbnail');
                 }
                 printf('</div><button type="button" class="button aiw-media-pick">%s</button> <button type="button" class="button-link aiw-media-clear">Clear</button></div>', $multiple ? 'Choose photos' : 'Choose photo');
+                if (trim((string) $raw) === '') aiw_render_site_photos($post, $key);
                 break;
             default:
                 printf('<input type="text" id="aiw-%s" name="%s" value="%s" class="regular-text">', esc_attr($key), esc_attr($name), esc_attr($raw));
@@ -181,6 +182,26 @@ function aiw_render_fields(WP_Post $post, array $fields): void {
         echo '</td></tr>';
     }
     echo '</tbody></table>';
+}
+
+/**
+ * While a photo field is empty, the website uses the photos built into its code (kept in the record's
+ * "_aiw_base"). Show those, loaded from the website, so editors can see what is on the page now.
+ */
+function aiw_render_site_photos(WP_Post $post, string $key): void {
+    $base = json_decode((string) get_post_meta($post->ID, '_aiw_base', true), true);
+    $assets = $base[$key] ?? [];
+    if (isset($assets['src']) || isset($assets['status'])) $assets = [$assets]; // a single hero photo
+    $site = aiw_option('aiw_website', 'frontend_url');
+    $photos = array_filter((array) $assets, fn($a) => is_array($a) && !empty($a['src']));
+    if (!$photos) return;
+    echo '<div class="aiw-site-photos"><p class="description" style="margin:10px 0 6px">Currently on the website (built into the site; choose photos above to replace them):</p>';
+    foreach ($photos as $a) {
+        $src = str_starts_with($a['src'], '/') && $site ? rtrim($site, '/') . $a['src'] : $a['src'];
+        printf('<a href="%1$s" target="_blank" rel="noopener"><img src="%1$s" alt="%2$s" title="%3$s" loading="lazy" style="height:120px;width:auto;margin:0 8px 8px 0;border:1px solid #dcdcde;background:#f6f7f7"></a>', esc_url($src), esc_attr($a['alt'] ?? ''), esc_attr($a['src']));
+    }
+    if (!$site) echo '<p class="description">Set Settings → Website (headless) → Website URL to load these previews.</p>';
+    echo '</div>';
 }
 
 function aiw_save_fields(int $post_id, array $fields): void {
@@ -236,6 +257,7 @@ jQuery(function ($) {
         var url = (a.sizes && a.sizes.thumbnail ? a.sizes.thumbnail.url : a.url);
         return '<img src="' + url + '" alt="">';
       }).join(''));
+      box.nextAll('.aiw-site-photos').toggle(items.length === 0);
     });
     frame.open();
   });
@@ -244,6 +266,7 @@ jQuery(function ($) {
     var box = $(this).closest('.aiw-media');
     box.find('input[type=hidden]').val('');
     box.find('.aiw-media-preview').empty();
+    box.nextAll('.aiw-site-photos').show();
   });
 });
 JS);

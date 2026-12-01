@@ -23,7 +23,9 @@ export function ProductGallery({ images, title }: Props) {
   const n = images.length;
   const multi = n > 1;
   const first = images[0];
-  const wide = Boolean(first?.width && first.height && first.width > first.height);
+  // The stage takes the first photograph's own proportions (kept between 4:5 and 3:2), so the catalogue
+  // photo is shown whole — product photos often carry the model number at the top. Placeholders stay 4:5.
+  const ratio = first?.width && first.height ? Math.min(3 / 2, Math.max(4 / 5, first.width / first.height)) : 4 / 5;
 
   const go = (i: number, focus = false) => {
     const next = (i + n) % n;
@@ -44,7 +46,8 @@ export function ProductGallery({ images, title }: Props) {
   return (
     <div role="region" aria-roledescription="gallery" aria-label={`${title} — images`}>
       <div
-        className={cn("relative touch-pan-y select-none overflow-hidden bg-parchment", wide ? "aspect-[4/3]" : "aspect-[4/5]")}
+        className="relative touch-pan-y select-none overflow-hidden bg-parchment"
+        style={{ aspectRatio: ratio }}
         tabIndex={multi ? 0 : undefined}
         aria-describedby={multi ? `${uid}-status` : undefined}
         onKeyDown={(e) => onKey(e, false)}
@@ -67,7 +70,8 @@ export function ProductGallery({ images, title }: Props) {
             aria-hidden={i !== index}
             className={cn("absolute inset-0 transition-[opacity,transform] duration-[1100ms] ease-craft", i === index ? "opacity-100" : "scale-[1.015] opacity-0")}
           >
-            <PlateView asset={m} fill sizes="(min-width: 1024px) 56vw, 100vw" priority={i === 0} />
+            {/* never crop product photographs; a photo of other proportions sits on a blurred copy of itself */}
+            <PlateView asset={m} fill fit="contain" sizes="(min-width: 1024px) 56vw, 100vw" priority={i === 0} />
           </div>
         ))}
 
